@@ -1,4 +1,4 @@
-name: Build NeoForge 1.21.1
+name: Build and Release NeoForge 1.21.1
 
 on:
   push:
@@ -8,7 +8,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: build-and-release
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -33,14 +37,42 @@ jobs:
       - name: Build mod
         run: ./gradlew build
 
-      - name: Upload compiled JAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: NeoForge-Mod-1.21.1
-          path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
-            !build/libs/*-javadoc.jar
-            !build/libs/*-dev.jar
-          if-no-files-found: error
-          retention-days: 30
+      - name: Prepare JAR
+        run: |
+          mapfile -t JARS < <(find build/libs -maxdepth 1 -type f \
+            -name "*.jar" \
+            ! -name "*-sources.jar" \
+            ! -name "*-javadoc.jar" \
+            ! -name "*-dev.jar")
+
+          if [ "${#JARS[@]}" -ne 1 ]; then
+            echo "Expected exactly one compiled JAR"
+            ls -la build/libs/
+            exit 1
+          fi
+
+          cp "${JARS[0]}" mod.jar
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="Minecraft: 1.21.1
+          Loader: NeoForge
+          Java: 21
+          Build: #${{ github.run_number }}
+          Commit: ${{ github.sha }}"
+
+          if gh release view latest > /dev/null 2>&1; then
+            gh release upload latest mod.jar --clobber
+            gh release edit latest \
+              --title "Latest Build" \
+              --notes "$NOTES" \
+              --latest
+          else
+            gh release create latest mod.jar \
+              --title "Latest Build" \
+              --notes "$NOTES" \
+              --target "${{ github.sha }}" \
+              --latest
+          fi
