@@ -1,25 +1,85 @@
+# Kinetica
 
-Installation information
-=======
+**Kinetica** — экспериментальный мод для Minecraft, посвящённый процедурной анимации и локомоции игрока. Вместо заранее заданных циклов ходьбы мод рассчитывает шаги и позу тела в зависимости от движения, контакта ног с поверхностью и состояния персонажа.
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+> Проект находится в активной разработке. Часть систем ещё требует игровых испытаний; поведение может меняться между версиями.
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+## Возможности
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+В коде проекта реализованы или находятся в разработке:
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+- обнаружение поверхности и оценка контакта каждой ноги с землёй;
+- адаптация позы к рельефу и обратная кинематика ног;
+- процедурные стойка, ходьба и бег;
+- перестановка ног при поворотах и поиск места для шага возле препятствий;
+- визуальные баланс, инерция корпуса и рук;
+- экспериментальные системы разгона, торможения и управления движением.
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+Текущий фокус разработки — физика движения и её согласование с процедурной анимацией. Kinetica пока не является полноценным заменителем игрового контроллера персонажа: независимое направление корпуса, боковая и обратная ходьба, полноценная сетевая синхронизация скелета и ряд других функций остаются в планах.
+
+## Совместимость
+
+Параметры текущей версии проекта:
+
+| Компонент | Версия |
+|---|---|
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.268 |
+| Java | 21 |
+| Версия мода | 0.1.7.2 |
+
+Для запуска требуется Minecraft 1.21.1 с соответствующей версией NeoForge и установленной Java 21.
+
+## Сборка из исходников
+
+Клонируйте репозиторий, затем выполните задачу сборки Gradle из корня проекта:
+
+```bash
+bash gradlew build
+```
+
+В Windows используйте:
+
+```bat
+gradlew.bat build
+```
+
+Готовый JAR-файл появится в `build/libs/`. Для запуска клиентской среды разработки используйте:
+
+```bash
+bash gradlew runClient
+```
+
+В Windows:
+
+```bat
+gradlew.bat runClient
+```
+
+Gradle wrapper поставляется вместе с репозиторием. Для сборки необходимы Java 21 и доступ к загрузке зависимостей.
+
+## Установка собранного мода
+
+1. Установите Minecraft 1.21.1 и NeoForge 21.1.268.
+2. Скопируйте JAR-файл из `build/libs/` в папку `mods` используемого профиля Minecraft.
+3. Запустите игру через профиль NeoForge.
+
+## Отладка
+
+В текущей версии предусмотрен простой отладочный вывод контакта ног: если держать палку, сервер периодически показывает в action bar высоту опоры, расстояние до поверхности и оценку контакта левой и правой ноги.
+
+## Разработка
+
+Исходный код расположен в `src/main/java/com/kinetica/`. Основные подсистемы:
+
+- `physics` — контакт с поверхностью и движение;
+- `locomotion` — планирование ходьбы, бега, шагов, поворотов и торможения;
+- `rig` — модель тела, позы и IK;
+- `client.animation` и `client.model` — расчёт и применение визуальной анимации;
+- `mixin.client` — интеграция с клиентскими методами Minecraft.
+
+План, технические правила и актуальные статусы подсистем находятся в [`Планы и правила разработки.md`](Планы%20и%20правила%20разработки.md).
+
+## Ограничения и обратная связь
+
+Проект экспериментальный: текущие механики не следует считать завершённой физической симуляцией. В частности, часть запланированных возможностей и сетевого поведения ещё не реализована или не подтверждена испытаниями.
