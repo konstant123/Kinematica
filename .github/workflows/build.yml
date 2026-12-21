@@ -51,7 +51,7 @@ jobs:
             exit 1
           fi
 
-          cp "${JARS[0]}" mod.jar
+          cp "${JARS[0]}" Kinetica.jar
 
       - name: Publish GitHub Release
         env:
