@@ -64,13 +64,13 @@ jobs:
           Commit: ${{ github.sha }}"
 
           if gh release view latest > /dev/null 2>&1; then
-            gh release upload latest mod.jar --clobber
+            gh release upload latest Kinematica.jar --clobber
             gh release edit latest \
               --title "Latest Build" \
               --notes "$NOTES" \
               --latest
           else
-            gh release create latest mod.jar \
+            gh release create latest Kinematica.jar \
               --title "Latest Build" \
               --notes "$NOTES" \
               --target "${{ github.sha }}" \
