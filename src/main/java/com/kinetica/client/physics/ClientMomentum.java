@@ -2,7 +2,8 @@ package com.kinetica.client.physics;
 
 import com.kinetica.physics.movement.AccelerationController;
 import com.kinetica.physics.movement.AccelerationState;
-
+import com.kinetica.physics.movement.DirectionalMomentumController;
+import com.kinetica.physics.movement.DirectionalState;
 import com.kinetica.physics.movement.MomentumController;
 import com.kinetica.physics.movement.MomentumParameters;
 import com.kinetica.physics.movement.MomentumState;
@@ -19,6 +20,9 @@ public final class ClientMomentum {
 
     private static final AccelerationController acceleration =
             new AccelerationController();
+
+    private static final DirectionalMomentumController directional =
+            new DirectionalMomentumController();
 
     private static LocalPlayer trackedPlayer;
 
@@ -107,6 +111,23 @@ public final class ClientMomentum {
 
         }
 
+        Vec3 desiredDirection = getDesiredDirection(player);
+        Vec3 velocityBeforeSteering = player.getDeltaMovement();
+        double speedBeforeSteering = horizontal(velocityBeforeSteering).length() * 20.0;
+        boolean running = player.isSprinting()
+                || speedBeforeSteering >= (MomentumParameters.WALK_SPEED
+                + MomentumParameters.RUN_SPEED) * 0.5;
+        Vec3 steeredVelocity = directional.beforeTravel(
+                velocityBeforeSteering,
+                desiredDirection,
+                running,
+                allowed && hasInput
+                        && !controller.hadExternalVelocityChange()
+        );
+        if (!steeredVelocity.equals(velocityBeforeSteering)) {
+            player.setDeltaMovement(steeredVelocity);
+        }
+
         // Физическое управление начальным разгоном.
         // При приседании пока оставляем
         // стандартную механику Minecraft.
@@ -165,6 +186,11 @@ public final class ClientMomentum {
 
         }
 
+        directional.afterTravel(
+                player.getDeltaMovement(),
+                player.horizontalCollision
+        );
+
         boolean crouching =
 
                 player.isCrouching()
@@ -179,6 +205,23 @@ public final class ClientMomentum {
 
         );
 
+    }
+
+    private static Vec3 getDesiredDirection(LocalPlayer player) {
+        double yaw = Math.toRadians(player.getYRot());
+        Vec3 forward = new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
+        Vec3 left = new Vec3(Math.cos(yaw), 0.0, Math.sin(yaw));
+        Vec3 input = forward.scale(player.input.forwardImpulse)
+                .add(left.scale(player.input.leftImpulse));
+        double lengthSqr = input.lengthSqr();
+        if (lengthSqr < 1.0e-8) {
+            return Vec3.ZERO;
+        }
+        return input.scale(1.0 / Math.sqrt(lengthSqr));
+    }
+
+    private static Vec3 horizontal(Vec3 vector) {
+        return new Vec3(vector.x, 0.0, vector.z);
     }
 
     private static boolean canControl(LocalPlayer player) {
@@ -293,11 +336,20 @@ public final class ClientMomentum {
 
     }
 
+    public static DirectionalState getDirectionalState() {
+        if (trackedPlayer != Minecraft.getInstance().player) {
+            return DirectionalState.ZERO;
+        }
+        return directional.getState();
+    }
+
     public static void reset() {
 
         controller.reset();
 
         acceleration.reset();
+
+        directional.reset();
 
         trackedPlayer = null;
 

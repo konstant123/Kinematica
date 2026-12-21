@@ -18,6 +18,8 @@ public final class MomentumController {
 
     private boolean collision;
 
+    private boolean externalVelocityChange;
+
     private Vec3 previousMovement = Vec3.ZERO;
 
     private Vec3 expectedVanillaVelocity = Vec3.ZERO;
@@ -53,6 +55,7 @@ public final class MomentumController {
 
     ) {
 
+        externalVelocityChange = false;
         startedThisTick = false;
 
         controlledThisTick = false;
@@ -92,6 +95,7 @@ public final class MomentumController {
                     MomentumParameters
                             .EXTERNAL_VELOCITY_TOLERANCE) {
 
+                externalVelocityChange = true;
                 cancelBraking();
 
                 previousInput = false;
@@ -443,6 +447,10 @@ public final class MomentumController {
 
     }
 
+    public boolean hadExternalVelocityChange() {
+        return externalVelocityChange;
+    }
+
     public MomentumState getState() {
 
         return state;
@@ -464,6 +472,8 @@ public final class MomentumController {
         crouching = false;
 
         collision = false;
+
+        externalVelocityChange = false;
 
         previousMovement = Vec3.ZERO;
 

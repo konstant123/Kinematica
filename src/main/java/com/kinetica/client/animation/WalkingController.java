@@ -21,6 +21,7 @@ import com.kinetica.locomotion.running.RunningPhase;
 import com.kinetica.locomotion.braking.BrakingPhase;
 
 import com.kinetica.client.physics.ClientMomentum;
+import com.kinetica.physics.movement.DirectionalState;
 
 public final class WalkingController {
 
@@ -111,7 +112,9 @@ public final class WalkingController {
 
                 rig,
 
-                ClientMomentum.getState()
+                ClientMomentum.getState(),
+
+                ClientMomentum.getDirectionalState()
 
         );
 
