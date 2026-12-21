@@ -38,8 +38,8 @@ import net.minecraft.util.Mth;
 import com.kinetica.client.physics.ClientMomentum;
 
 import com.kinetica.physics.movement.MomentumState;
-
 import com.kinetica.physics.movement.AccelerationState;
+import com.kinetica.physics.movement.DirectionalState;
 
 
 @EventBusSubscriber(
@@ -622,6 +622,8 @@ public final class DebugWalkingHud {
         MomentumState state =
 
                 ClientMomentum.getState();
+        DirectionalState directional =
+                ClientMomentum.getDirectionalState();
 
         int x = 200;
 
@@ -635,7 +637,7 @@ public final class DebugWalkingHud {
 
                 395,
 
-                170,
+                205,
 
                 0x99000000
 
@@ -897,6 +899,38 @@ public final class DebugWalkingHud {
 
         );
 
+        y += 12;
+        draw(
+                graphics,
+                format("Turn angle: %.1f deg", directional.angleDegrees()),
+                x,
+                y,
+                directional.active() ? YELLOW : GRAY
+        );
+
+        y += 12;
+        String steeringMode = !directional.active()
+                ? "INACTIVE"
+                : directional.activeBraking() ? "ACTIVE BRAKE" : "STEERING";
+        draw(
+                graphics,
+                "Direction: " + steeringMode
+                        + (directional.collision() ? " | COLLISION" : ""),
+                x,
+                y,
+                directional.activeBraking() ? RED
+                        : directional.active() ? GREEN : GRAY
+        );
+
+        y += 12;
+        draw(
+                graphics,
+                format("Steering accel: %.2f b/s2", directional.appliedAcceleration()),
+                x,
+                y,
+                WHITE
+        );
+
     }
 
     private static void renderAcceleration(
@@ -911,17 +945,17 @@ public final class DebugWalkingHud {
 
         int x = 200;
 
-        int y = 185;
+        int y = 225;
 
         graphics.fill(
 
                 195,
 
-                180,
+                220,
 
                 395,
 
-                292,
+                332,
 
                 0x99000000
 

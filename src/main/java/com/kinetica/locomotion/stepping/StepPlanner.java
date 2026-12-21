@@ -23,8 +23,10 @@ import com.kinetica.locomotion.running.RunningPlanner;
 import com.kinetica.locomotion.running.RunningPhase;
 
 import com.kinetica.locomotion.braking.BrakingPlanner;
+import com.kinetica.locomotion.braking.BrakingParameters;
 import com.kinetica.locomotion.braking.BrakingPhase;
 
+import com.kinetica.physics.movement.DirectionalState;
 import com.kinetica.physics.movement.MomentumState;
 
 public final class StepPlanner {
@@ -48,6 +50,8 @@ public final class StepPlanner {
 
     private boolean recoveryInterpolation;
 
+    private boolean brakingEventLatched;
+
     private FootSide lastStepSide =
             FootSide.RIGHT;
 
@@ -61,7 +65,8 @@ public final class StepPlanner {
     public boolean tick(
             Player player,
             RigSnapshot rig,
-            MomentumState momentum
+            MomentumState momentum,
+            DirectionalState directional
     ) {
 
         Vec3 root = rig.root();
@@ -193,6 +198,13 @@ public final class StepPlanner {
 
         }
 
+        boolean resumedMovement = speed > BrakingParameters.RESUME_SPEED
+                && speed - lastMovement.length()
+                > BrakingParameters.RESUME_ACCELERATION;
+        if (resumedMovement) {
+            brakingEventLatched = false;
+        }
+
         // Если игрок снова начал движение,
         // освобождаем управление ногами.
 
@@ -236,28 +248,30 @@ public final class StepPlanner {
                         && momentum.direction()
                         .dot(rig.forward()) > 0.60;
 
+        // Активное торможение при развороте использует тот же
+        // планировщик шага, но запускает его только один раз
+        // на одно событие торможения.
+        boolean directionalBrake = directional != null
+                && directional.activeBraking()
+                && !directional.collision()
+                && lastMovement.length() >= BrakingParameters.MIN_ENTRY_SPEED;
+
         // Сохраняем реакцию на резкую остановку
         // при столкновении с препятствием.
-
         boolean suddenStop =
-
-                !momentum.braking()
-
+                !directionalBrake
+                        && !momentum.braking()
                         && !momentum.brakingFinished()
-
                         && braking.canEnter(
-
                         lastMovement,
-
                         horizontalMovement,
-
                         rig
-
                 );
 
+        boolean brakingEvent = physicalStop || directionalBrake || suddenStop;
         if (!braking.isActive()
-
-                && (physicalStop || suddenStop)) {
+                && !brakingEventLatched
+                && brakingEvent) {
 
             running.reset();
 
@@ -304,6 +318,8 @@ public final class StepPlanner {
                 return fail("Braking start failed");
 
             }
+
+            brakingEventLatched = true;
 
         }
 
@@ -1828,6 +1844,8 @@ public final class StepPlanner {
         previousMovement = Vec3.ZERO;
 
         recoveryInterpolation = false;
+
+        brakingEventLatched = false;
 
         lastStepSide = FootSide.RIGHT;
 
